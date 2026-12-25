@@ -199,7 +199,45 @@ class ClienteTest extends TestCase
                 ['planos' => 'x', 'nome' => 123, 'email' => 'nope'],
                 'The planos must be an array. The nome must be a string. The email must be a valid email address. ',
             ],
+            'plan that does not exist' => [['planos' => [999]], 'The selected planos.0 is invalid. '],
+            'plan id is not a number' => [['planos' => ['abc']], 'The planos.0 field must be an integer. '],
+            'plan id is a list' => [['planos' => [[1]]], 'The planos.0 field must be an integer. '],
+            'birth date is not a date' => [['data_de_nascimento' => 'abc'], 'The data de nascimento field must be a valid date. '],
+            'birth date in day/month/year' => [['data_de_nascimento' => '31/12/1990'], 'The data de nascimento field must be a valid date. '],
+            'birth date that does not exist' => [['data_de_nascimento' => '1990-02-31'], 'The data de nascimento field must be a valid date. '],
+            'birth date is a list' => [['data_de_nascimento' => ['1990-01-01']], 'The data de nascimento field must be a valid date. '],
         ];
+    }
+
+    public function test_store_rejects_a_deleted_plan(): void
+    {
+        $apagado = Plano::factory()->create();
+        $apagado->delete();
+        $this->autenticar();
+
+        $response = $this->postJson('/api/v1/clientes', $this->payload(['planos' => [$apagado->id]]));
+
+        $response->assertStatus(422);
+        $response->assertExactJson(['error' => 'The selected planos.0 is invalid. ']);
+        $this->assertDatabaseCount('clientes', 0);
+        $this->assertDatabaseCount('cliente_plano', 0);
+    }
+
+    public function test_store_accepts_plan_ids_sent_as_text_and_a_date_with_time(): void
+    {
+        $plano = Plano::factory()->create();
+        $this->autenticar();
+
+        $response = $this->postJson('/api/v1/clientes', $this->payload([
+            'planos' => [(string) $plano->id],
+            'data_de_nascimento' => '1990-05-06T10:20:30Z',
+        ]));
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data_de_nascimento', '1990-05-06T00:00:00.000000Z');
+        $cliente = Cliente::firstOrFail();
+        $this->assertSame('1990-05-06', $cliente->data_de_nascimento->format('Y-m-d'));
+        $this->assertSame([$plano->id], $cliente->planos()->pluck('planos.id')->all());
     }
 
     public function test_show_returns_the_client_with_its_plans(): void
@@ -266,6 +304,45 @@ class ClienteTest extends TestCase
         );
     }
 
+    public function test_update_accepts_the_body_sent_by_origo_web(): void
+    {
+        $planos = Plano::factory()->count(2)->create();
+        $cliente = Cliente::factory()->create(['estado' => 'Minas Gerais', 'data_de_nascimento' => '1985-05-09']);
+        $cliente->planos()->sync($planos);
+        $this->autenticar();
+
+        // O front-end carrega o cliente pela rota "show" e devolve o mesmo objeto, trocando os planos pelos ids.
+        $carregado = $this->getJson("/api/v1/clientes/{$cliente->id}")->json('data');
+        $corpo = array_merge($carregado, [
+            'nome' => 'Editado no front',
+            'planos' => [$carregado['planos'][1]['id']],
+        ]);
+
+        $response = $this->putJson("/api/v1/clientes/{$cliente->id}", $corpo);
+
+        $response->assertStatus(200);
+        $cliente->refresh();
+        $this->assertSame('Editado no front', $cliente->nome);
+        $this->assertSame('1985-05-09', $cliente->data_de_nascimento->format('Y-m-d'));
+        $this->assertSame([$planos[1]->id], $cliente->planos()->pluck('planos.id')->all());
+    }
+
+    public function test_update_rejects_a_deleted_plan(): void
+    {
+        $ativo = Plano::factory()->create();
+        $apagado = Plano::factory()->create();
+        $apagado->delete();
+        $cliente = Cliente::factory()->create();
+        $cliente->planos()->sync([$ativo->id]);
+        $this->autenticar();
+
+        $response = $this->putJson("/api/v1/clientes/{$cliente->id}", ['email' => $cliente->email, 'planos' => [$apagado->id]]);
+
+        $response->assertStatus(422);
+        $response->assertExactJson(['error' => 'The selected planos.0 is invalid. ']);
+        $this->assertSame([$ativo->id], $cliente->planos()->pluck('planos.id')->all());
+    }
+
     public function test_update_can_change_only_the_email(): void
     {
         $cliente = Cliente::factory()->create(['nome' => 'Mesmo Nome', 'email' => 'antigo@teste.com']);
@@ -297,7 +374,9 @@ class ClienteTest extends TestCase
     public function test_update_validates_the_payload(array $payload, string $error): void
     {
         Cliente::factory()->create(['email' => 'outro@teste.com']);
+        $plano = Plano::factory()->create();
         $cliente = Cliente::factory()->create(['nome' => 'Original', 'email' => 'teste@teste.com']);
+        $cliente->planos()->sync([$plano->id]);
         $this->autenticar();
 
         $response = $this->putJson("/api/v1/clientes/{$cliente->id}", $payload);
@@ -306,6 +385,7 @@ class ClienteTest extends TestCase
         $response->assertExactJson(['error' => $error]);
         $this->assertSame('Original', $cliente->fresh()->nome);
         $this->assertSame('teste@teste.com', $cliente->fresh()->email);
+        $this->assertSame([$plano->id], $cliente->planos()->pluck('planos.id')->all());
     }
 
     /**
@@ -323,6 +403,10 @@ class ClienteTest extends TestCase
             'state is not text' => [['email' => 'teste@teste.com', 'estado' => 123], 'The estado must be a string. '],
             'city is not text' => [['email' => 'teste@teste.com', 'cidade' => 123], 'The cidade must be a string. '],
             'birth date is not text' => [['email' => 'teste@teste.com', 'data_de_nascimento' => 19900101], 'The data de nascimento must be a string. '],
+            'birth date is not a date' => [['email' => 'teste@teste.com', 'nome' => 'Mudou', 'data_de_nascimento' => 'abc'], 'The data de nascimento field must be a valid date. '],
+            'birth date that does not exist' => [['email' => 'teste@teste.com', 'nome' => 'Mudou', 'data_de_nascimento' => '1990-02-31'], 'The data de nascimento field must be a valid date. '],
+            'plan that does not exist' => [['email' => 'teste@teste.com', 'nome' => 'Mudou', 'planos' => [999]], 'The selected planos.0 is invalid. '],
+            'plan id is not a number' => [['email' => 'teste@teste.com', 'nome' => 'Mudou', 'planos' => ['abc']], 'The planos.0 field must be an integer. '],
         ];
     }
 

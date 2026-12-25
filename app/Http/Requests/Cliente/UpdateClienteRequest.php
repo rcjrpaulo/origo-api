@@ -24,12 +24,13 @@ class UpdateClienteRequest extends FormRequest
     {
         return [
             'planos' => ['array'],
+            'planos.*' => ['integer', Rule::exists('planos', 'id')->withoutTrashed()],
             'nome' => ['string'],
             'email' => ['required', 'email', Rule::unique('clientes')->ignore($this->cliente->id)],
             'telefone' => ['string'],
             'estado' => ['string'],
             'cidade' => ['string'],
-            'data_de_nascimento' => ['string'],
+            'data_de_nascimento' => ['string', 'date'],
         ];
     }
 }

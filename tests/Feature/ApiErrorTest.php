@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Plano;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -52,6 +53,37 @@ class ApiErrorTest extends TestCase
         $this->travel(61)->seconds();
 
         $this->postJson('/api/v1/auth/login', [])->assertStatus(422);
+    }
+
+    public function test_the_limit_is_counted_per_logged_in_user(): void
+    {
+        Plano::factory()->create();
+        $this->autenticar();
+
+        for ($i = 1; $i <= 60; $i++) {
+            $this->getJson('/api/v1/planos')->assertStatus(200);
+        }
+
+        $this->getJson('/api/v1/planos')
+            ->assertStatus(429)
+            ->assertExactJson(['error' => 'Too Many Attempts.']);
+
+        $this->autenticar();
+
+        $this->getJson('/api/v1/planos')
+            ->assertStatus(200)
+            ->assertHeader('X-RateLimit-Remaining', 59);
+    }
+
+    public function test_requests_without_a_token_do_not_use_up_the_limit(): void
+    {
+        for ($i = 1; $i <= 61; $i++) {
+            $this->getJson('/api/v1/planos')->assertStatus(401);
+        }
+
+        $this->postJson('/api/v1/auth/login', [])
+            ->assertStatus(422)
+            ->assertHeader('X-RateLimit-Remaining', 59);
     }
 
     public function test_the_api_answers_cors_preflight_requests_from_any_origin(): void

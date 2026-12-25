@@ -85,6 +85,18 @@ class AuthTest extends TestCase
                 ['name' => 'x', 'email' => 'novo@mail.com'],
                 'The password field is required. ',
             ],
+            'name is not text' => [
+                ['name' => ['x'], 'email' => 'novo@mail.com', 'password' => 'x'],
+                'The name must be a string. ',
+            ],
+            'password is not text' => [
+                ['name' => 'x', 'email' => 'novo@mail.com', 'password' => ['x']],
+                'The password must be a string. ',
+            ],
+            'email is not text' => [
+                ['name' => 'x', 'email' => ['novo@mail.com'], 'password' => 'x'],
+                'The email must be a valid email address. ',
+            ],
         ];
     }
 
@@ -158,6 +170,14 @@ class AuthTest extends TestCase
             'missing password' => [
                 ['email' => 'admin@admin.com'],
                 'The password field is required. ',
+            ],
+            'password is not text' => [
+                ['email' => 'admin@admin.com', 'password' => ['admin']],
+                'The password must be a string. ',
+            ],
+            'email is a list of emails' => [
+                ['email' => ['admin@admin.com'], 'password' => 'admin'],
+                'The email must be a string. ',
             ],
         ];
     }

@@ -62,6 +62,19 @@ Os testes usam SQLite em memória, então não mexem no banco local.
 
 Formatação do código: `vendor/bin/pint`.
 
+### Cobertura dos testes
+
+`composer test:coverage` roda os testes medindo a cobertura e **falha se Classes, Methods ou Lines ficarem abaixo de 99%** (números do relatório do PHPUnit). Hoje os três estão em 100%.
+
+Entra na medição todo o código do projeto: `app/`, `routes/` e `bootstrap/app.php`. Nada disso é excluído. Ficam de fora só os arquivos que não são lógica do projeto: `config/`, `database/` (migrations, factories e seeders), `lang/`, `public/` e `artisan`.
+
+Precisa da extensão `pcov` ou `xdebug`. Com Docker, a imagem com o pcov é o alvo `coverage` do `Dockerfile`:
+
+```bash
+docker build --target coverage -t origo-api-coverage .
+docker run --rm -v "$PWD":/app origo-api-coverage sh -c "composer install && composer test:coverage"
+```
+
 ## Endpoints
 
 Todas as rotas ficam em `/api/v1`. As marcadas com "Sim" pedem o cabeçalho `Authorization: Bearer <token>`, com o token devolvido pelo login.
@@ -87,3 +100,39 @@ Erros voltam sempre como JSON no formato `{"error": "mensagem"}`, com o status H
 Fora da API, `GET /` devolve o nome do projeto e o endereço da API, e `GET /up` é a checagem de saúde do Laravel.
 
 Em `docs/Insomnia_2021-03-14.json` há uma coleção do Insomnia com exemplos de todas as chamadas.
+
+## Regras de negócio
+
+Entre parênteses está o arquivo onde cada regra mora.
+
+### Login e tokens
+
+- **Cadastro**: `name`, `email` e `password` são obrigatórios e precisam ser texto. O e-mail precisa ser válido e não pode já estar em uso por outro usuário. A senha é guardada com hash, nunca em texto puro, e nunca aparece nas respostas. (`RegisterRequest`, `AuthController::register`, `Models/User`)
+- **Cadastrar não faz login**: o cadastro devolve só o usuário. Para receber um token é preciso chamar o login. (`AuthController::register`)
+- **Login**: com e-mail e senha corretos, a API cria um token novo e devolve. Cada login cria outro token, então a mesma pessoa pode estar logada em vários aparelhos. E-mail ou senha errados devolvem 422 com `The credentials sent are incorrect.` (`LoginRequest`, `AuthController::login`)
+- **Tokens não vencem sozinhos**: só param de valer com logout. (`config/sanctum.php`, `expiration` nulo)
+- **Logout** apaga só o token usado na chamada; os outros aparelhos continuam logados. **Logout de todos os aparelhos** apaga todos os tokens daquele usuário, sem mexer nos de outras pessoas. (`AuthController::logout`, `AuthController::logoutAllDevices`)
+- **Rotas protegidas**: clientes, planos, `auth/user` e os dois logouts só respondem com token válido. Sem token, ou com token inválido ou já apagado, a resposta é 401 `{"error": "Unauthenticated."}`. (`routes/api.php`, middleware `auth:sanctum`)
+- **Não existe dono nem perfil**: qualquer usuário logado vê e altera todos os clientes. (não há policies no projeto)
+
+### Clientes
+
+- **Criar**: `nome`, `email`, `telefone`, `estado` e `cidade` são obrigatórios e precisam ser texto. `data_de_nascimento` é obrigatória e precisa ser uma data que existe. (`StoreClienteRequest`)
+- **E-mail único**: dois clientes não podem ter o mesmo e-mail. Na alteração, o cliente pode manter o próprio e-mail. (`StoreClienteRequest`, `UpdateClienteRequest`, índice único na migration de `clientes`)
+- **Alterar**: o `email` é sempre obrigatório, mesmo quando não muda. Os outros campos são opcionais; o que não for enviado fica como estava. (`UpdateClienteRequest`, `ClienteController::update`)
+- **Planos do cliente**: um cliente pode ter vários planos e um plano pode ter vários clientes. `planos` é opcional e, quando vem, precisa ser uma lista de ids de planos que existem. (`Models/Cliente::planos`, `Models/Plano::clientes`, tabela `cliente_plano`, `StoreClienteRequest`, `UpdateClienteRequest`)
+- **A lista de planos enviada substitui a anterior**. Se a alteração não mandar `planos`, o cliente fica sem nenhum plano. (`ClienteController::store` e `update`, `sync`)
+- **Quem não pode ser apagado**: cliente do estado `São Paulo` que tenha o plano `Free`. A tentativa devolve 403 com `{"errors": ["Impossível deletar um cliente de plano Free do estado de São Paulo"]}` (este é o único erro com a chave `errors`, no plural). A listagem já avisa isso no campo `pode_deletar`. (`Models/Cliente::getPodeDeletarAttribute`, `ClienteController::destroy`, `ClienteCollection`)
+- **Apagar não remove do banco**: o cliente só é marcado como apagado. Ele some da listagem e passa a responder 404, mas o e-mail dele continua reservado e não pode ser usado em outro cliente. (`SoftDeletes` em `Models/Cliente`)
+- **Listagem**: 30 clientes por página, cada um com seus planos. (`ClienteController::index`)
+
+### Planos
+
+- **Só leitura**: a API apenas lista os planos. Não há rota para criar, alterar ou apagar. Os planos de exemplo (`Free` 0, `Basic` 100, `Plus` 187) vêm do seeder. (`routes/api.php`, `PlanoController`, `PlanoSeeder`)
+- **Plano apagado no banco** não aparece na lista, não aparece nos clientes e não pode ser ligado a um cliente. (`SoftDeletes` em `Models/Plano`, `StoreClienteRequest`, `UpdateClienteRequest`)
+
+### Erros e limites
+
+- **Formato dos erros**: os erros em `/api/*` saem como `{"error": "mensagem"}`. Na validação, a mensagem junta o primeiro erro de cada campo em uma frase só. O status é o do erro quando fica entre 400 e 500; qualquer outro caso vira 500. (`Exceptions/ApiExceptionRenderer`, registrado em `bootstrap/app.php`)
+- **Limite de 60 requisições por minuto**: contado por usuário quando há token e por IP nas rotas públicas (cadastro e login). Passou do limite, a resposta é 429 `{"error": "Too Many Attempts."}` até o minuto virar. Chamadas sem token a rotas protegidas são recusadas antes de entrar na conta. (`bootstrap/app.php`, `throttleApi('60,1')`)
+- **CORS liberado**: a API aceita chamadas de qualquer origem, para o front-end poder rodar em outro endereço. (`config/cors.php`)

@@ -46,6 +46,13 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "test:coverage": [
+            "@putenv XDEBUG_MODE=coverage",
+            "@php artisan config:clear --ansi",
+            "@php -r \"@unlink('storage/framework/testing/coverage.txt');\"",
+            "@php -d pcov.enabled=1 -d pcov.directory=. -d pcov.exclude=\"~/vendor/~\" vendor/bin/phpunit --coverage-text=storage/framework/testing/coverage.txt --show-uncovered-for-coverage-text",
+            "@php tests/coverage-check.php storage/framework/testing/coverage.txt 99"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
