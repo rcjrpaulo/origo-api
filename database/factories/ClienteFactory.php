@@ -3,31 +3,26 @@
 namespace Database\Factories;
 
 use App\Models\Cliente;
-use App\Models\Plano;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * @extends Factory<Cliente>
+ */
 class ClienteFactory extends Factory
 {
     /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = Cliente::class;
-
-    /**
      * Define the model's default state.
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function definition()
+    public function definition(): array
     {
         return [
-            'nome' => $this->faker->name,
-            'email' => $this->faker->email,
+            'nome' => fake()->name(),
+            'email' => fake()->unique()->safeEmail(),
             'telefone' => '(35) 959386145',
-            'Estado' => $this->faker->state,
-            'cidade' => $this->faker->city,
+            'estado' => fake()->state(),
+            'cidade' => fake()->city(),
             'data_de_nascimento' => today()->subYears(rand(18, 60)),
         ];
     }

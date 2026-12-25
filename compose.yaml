@@ -1,0 +1,14 @@
+services:
+    api:
+        build: .
+        ports:
+            - "${APP_PORT:-8000}:8000"
+        volumes:
+            - .:/app
+        # Prepara o projeto na primeira subida (dependências, .env, chave, banco SQLite) e sobe a API.
+        command: >
+            sh -c "composer install --no-interaction
+            && (test -f .env || (cp .env.example .env && php artisan key:generate))
+            && touch database/database.sqlite
+            && php artisan migrate --force
+            && php artisan serve --host=0.0.0.0 --port=8000"

@@ -5,24 +5,20 @@ namespace Database\Factories;
 use App\Models\Plano;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * @extends Factory<Plano>
+ */
 class PlanoFactory extends Factory
 {
     /**
-     * The name of the factory's corresponding model.
-     *
-     * @var string
-     */
-    protected $model = Plano::class;
-
-    /**
      * Define the model's default state.
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function definition()
+    public function definition(): array
     {
         return [
-            'nome' => $this->faker->name,
+            'nome' => fake()->name(),
             'valor_mensal' => rand(100, 1000),
         ];
     }

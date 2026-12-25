@@ -2,20 +2,23 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     *
-     * @return void
-     */
-    public function testBasicTest()
+    public function test_the_application_returns_a_successful_response(): void
     {
         $response = $this->get('/');
 
         $response->assertStatus(200);
+        $response->assertExactJson([
+            'app' => config('app.name'),
+            'api' => url('/api/v1'),
+        ]);
+    }
+
+    public function test_the_health_check_is_available(): void
+    {
+        $this->get('/up')->assertStatus(200);
     }
 }
