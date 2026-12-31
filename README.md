@@ -13,6 +13,7 @@ Atualizado em **dezembro de 2026**: saiu do Laravel 8 para o Laravel 13, sem mud
 | Laravel Sanctum (tokens da API) | 4 |
 | PHPUnit | 13 |
 | Laravel Pint (formatação) | 1 |
+| Larastan (análise estática) | 3 |
 | Banco | SQLite por padrão, MySQL opcional |
 
 O projeto é só API: não tem front-end, `package.json` nem build de assets.
@@ -60,8 +61,6 @@ php artisan test
 
 Os testes usam SQLite em memória, então não mexem no banco local.
 
-Formatação do código: `vendor/bin/pint`.
-
 ### Cobertura dos testes
 
 `composer test:coverage` roda os testes medindo a cobertura e **falha se Classes, Methods ou Lines ficarem abaixo de 99%** (números do relatório do PHPUnit). Hoje os três estão em 100%.
@@ -74,6 +73,25 @@ Precisa da extensão `pcov` ou `xdebug`. Com Docker, a imagem com o pcov é o al
 docker build --target coverage -t origo-api-coverage .
 docker run --rm -v "$PWD":/app origo-api-coverage sh -c "composer install && composer test:coverage"
 ```
+
+## Desenvolvimento
+
+| Comando | O que faz |
+| --- | --- |
+| `composer lint` | Confere a formatação |
+| `composer format` | Corrige a formatação |
+| `composer analyse` | Análise estática com Larastan, no nível máximo |
+| `composer test:coverage` | Testes com cobertura mínima de 99% |
+
+Ligue os hooks do Git uma vez, depois de clonar:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Eles conferem a mensagem do commit (Conventional Commits), a formatação dos arquivos alterados e, no push, lint, análise e cobertura. Sem PHP na máquina, os hooks usam a imagem Docker `origo-api-coverage` criada acima. O mesmo vale para os comandos da tabela: `.githooks/com-php.sh composer lint`.
+
+Arquitetura, convenções de teste e regras para quem contribui (pessoas e agentes de IA): [`AGENTS.md`](AGENTS.md).
 
 ## Endpoints
 
