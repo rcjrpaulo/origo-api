@@ -16,14 +16,15 @@ class ClienteController extends Controller
 {
     public function index(): ClienteCollection
     {
-        return new ClienteCollection(Cliente::with('planos')->paginate(30));
+        // "planoFree" vem junto porque a coleção calcula "pode_deletar" de cada cliente.
+        return new ClienteCollection(Cliente::with(['planos', 'planoFree'])->paginate(30));
     }
 
     public function store(StoreClienteRequest $request): JsonResponse
     {
         $cliente = Cliente::create($request->validated());
 
-        $cliente->planos()->sync($request->planos ?? []);
+        $cliente->planos()->sync($request->array('planos'));
 
         return response()->json($cliente);
     }
@@ -37,7 +38,7 @@ class ClienteController extends Controller
     {
         $cliente->update($request->validated());
 
-        $cliente->planos()->sync($request->planos ?? []);
+        $cliente->planos()->sync($request->array('planos'));
 
         return response()->json($cliente);
     }

@@ -10,7 +10,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon $data_de_nascimento
+ */
 #[Fillable(['nome', 'email', 'telefone', 'estado', 'cidade', 'data_de_nascimento'])]
 class Cliente extends Model
 {
@@ -29,11 +33,13 @@ class Cliente extends Model
         ];
     }
 
+    /** @return BelongsToMany<Plano, $this> */
     public function planos(): BelongsToMany
     {
         return $this->belongsToMany(Plano::class, 'cliente_plano');
     }
 
+    /** @return BelongsToMany<Plano, $this> */
     public function planoFree(): BelongsToMany
     {
         return $this->belongsToMany(Plano::class, 'cliente_plano')->where('nome', '=', 'Free');
@@ -41,10 +47,6 @@ class Cliente extends Model
 
     public function getPodeDeletarAttribute(): bool
     {
-        if ($this->estado == 'São Paulo' && $this->planoFree()->exists()) {
-            return false;
-        }
-
-        return true;
+        return ! ($this->estado === 'São Paulo' && $this->planoFree->isNotEmpty());
     }
 }

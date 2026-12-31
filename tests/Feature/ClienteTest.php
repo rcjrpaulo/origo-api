@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Cliente;
 use App\Models\Plano;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -121,6 +122,30 @@ class ClienteTest extends TestCase
         $response->assertJsonCount(1, 'data');
         $response->assertJsonPath('data.0.nome', 'Ativo');
         $response->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_index_does_not_run_extra_queries_for_each_client(): void
+    {
+        $free = Plano::factory()->create(['nome' => 'Free', 'valor_mensal' => 0]);
+        $criarPaulistaComFree = fn () => Cliente::factory()->create(['estado' => 'São Paulo'])->planos()->attach($free);
+        $criarPaulistaComFree();
+        $this->autenticar();
+
+        $contarConsultas = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson('/api/v1/clientes')->assertStatus(200)->assertJsonPath('data.0.pode_deletar', false);
+
+            return count(DB::getQueryLog());
+        };
+
+        $contarConsultas(); // a primeira chamada também busca o token e o usuário
+        $comUmCliente = $contarConsultas();
+        foreach (range(1, 5) as $_) {
+            $criarPaulistaComFree();
+        }
+
+        $this->assertSame($comUmCliente, $contarConsultas());
     }
 
     public function test_store_creates_the_client_and_links_the_plans(): void

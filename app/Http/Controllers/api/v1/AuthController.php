@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\api\v1\auth\LoginRequest;
 use App\Http\Requests\api\v1\auth\RegisterRequest;
 use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +21,7 @@ class AuthController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => Hash::make($request->string('password')->toString()),
         ]);
 
         return response()->json(['user' => $user]);
@@ -29,7 +30,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         if (Auth::attempt($request->validated())) {
-            $user = User::where('email', $request->email)->first();
+            $user = User::where('email', $request->email)->firstOrFail();
             $token = $user->createToken('token-name');
 
             return response()->json(['token' => $token->plainTextToken], 200);
@@ -40,24 +41,24 @@ class AuthController extends Controller
         ]);
     }
 
-    public function logout(): JsonResponse
+    public function logout(#[CurrentUser] User $user): JsonResponse
     {
         // desativa apenas do token passado
-        request()->user()->currentAccessToken()->delete();
+        $user->currentAccessToken()->delete();
 
         return response()->json(null, 204);
     }
 
-    public function logoutAllDevices(): JsonResponse
+    public function logoutAllDevices(#[CurrentUser] User $user): JsonResponse
     {
         // desativa todos os tokens do usuário (desloga de web, mobile, etc)
-        auth()->user()->tokens()->delete();
+        $user->tokens()->delete();
 
         return response()->json(null, 204);
     }
 
-    public function user(): JsonResponse
+    public function user(#[CurrentUser] User $user): JsonResponse
     {
-        return response()->json(['user' => auth()->user()]);
+        return response()->json(['user' => $user]);
     }
 }

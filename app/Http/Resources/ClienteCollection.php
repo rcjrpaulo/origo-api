@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Illuminate\Support\Collection;
 
 class ClienteCollection extends ResourceCollection
 {
@@ -16,18 +17,21 @@ class ClienteCollection extends ResourceCollection
      */
     public function toArray(Request $request): array
     {
+        /** @var Collection<int, ClienteResource> $clientes */
+        $clientes = $this->collection;
+
         return [
-            'data' => $this->collection->map(function ($collection) {
+            'data' => $clientes->map(function (ClienteResource $cliente) {
                 return [
-                    'id' => $collection->id,
-                    'nome' => $collection->nome,
-                    'email' => $collection->email,
-                    'telefone' => $collection->telefone,
-                    'estado' => $collection->estado,
-                    'cidade' => $collection->cidade,
-                    'data_de_nascimento' => $collection->data_de_nascimento->format('Y-m-d'),
-                    'pode_deletar' => $collection->podeDeletar,
-                    'planos' => $collection->planos,
+                    'id' => $cliente->id,
+                    'nome' => $cliente->nome,
+                    'email' => $cliente->email,
+                    'telefone' => $cliente->telefone,
+                    'estado' => $cliente->estado,
+                    'cidade' => $cliente->cidade,
+                    'data_de_nascimento' => $cliente->data_de_nascimento->format('Y-m-d'),
+                    'pode_deletar' => $cliente->podeDeletar,
+                    'planos' => $cliente->planos,
                 ];
             }),
             'links' => [

@@ -23,7 +23,7 @@ class ClienteFactory extends Factory
             'nome' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'telefone' => '(35) 959386145',
-            'estado' => fake()->state(),
+            'estado' => fake()->format('state'),
             'cidade' => fake()->city(),
             'data_de_nascimento' => today()->subYears(rand(18, 60)),
         ];

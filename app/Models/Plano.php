@@ -17,6 +17,7 @@ class Plano extends Model
     /** @use HasFactory<PlanoFactory> */
     use HasFactory, SoftDeletes;
 
+    /** @return BelongsToMany<Cliente, $this> */
     public function clientes(): BelongsToMany
     {
         return $this->belongsToMany(Cliente::class, 'cliente_plano');

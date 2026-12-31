@@ -28,7 +28,7 @@ class UpdateClienteRequest extends FormRequest
             'planos' => ['array'],
             'planos.*' => ['integer', Rule::exists('planos', 'id')->withoutTrashed()],
             'nome' => ['string'],
-            'email' => ['required', 'email', Rule::unique('clientes')->ignore($this->cliente->id)],
+            'email' => ['required', 'email', Rule::unique('clientes')->ignore($this->route('cliente'))],
             'telefone' => ['string'],
             'estado' => ['string'],
             'cidade' => ['string'],
