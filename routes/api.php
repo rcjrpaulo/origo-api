@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\api\v1\AuthController;
 use App\Http\Controllers\api\v1\ClienteController;
 use App\Http\Controllers\api\v1\PlanoController;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * Mostra o relatório de cobertura em texto gerado pelo PHPUnit e falha quando
  * Classes, Methods ou Lines ficam abaixo do mínimo.
