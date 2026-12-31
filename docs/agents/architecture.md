@@ -34,6 +34,8 @@ pede isso e a pasta não existe.
 - **`pode_deletar` na listagem.** A regra lê o relacionamento `planoFree`. `ClienteController::index` carrega `planos` e
   `planoFree` de uma vez; sem isso haveria uma consulta por cliente de São Paulo. O teste
   `test_index_does_not_run_extra_queries_for_each_client` protege essa conta.
+- **`Model::preventLazyLoading`** em `AppServiceProvider`: fora de produção, relacionamento carregado um a um dentro de uma
+  lista vira erro. Carregue antes, com `with()` ou `load()`.
 - **403 ao apagar não é Policy.** A recusa depende do cliente (estado e plano), não de quem pede. Policy passa a fazer
   sentido se o projeto ganhar dono ou perfil de usuário.
 - **`ClienteCollection` repete os campos de `ClienteResource`** porque a lista tem `pode_deletar` antes de `planos`.
@@ -46,3 +48,17 @@ pede isso e a pasta não existe.
 
 Migration, model e factory; Form Requests de criação e alteração; controller em `api/v1`; rota dentro do grupo
 `auth:sanctum`; teste em `tests/Feature` cobrindo sucesso, 401, 404 e 422; endpoint e regras no `README.md`.
+
+## Referências
+
+Documentação oficial consultada para as decisões acima:
+
+- Laravel 13: [estrutura de pastas](https://laravel.com/docs/13.x/structure),
+  [validação e Form Requests](https://laravel.com/docs/13.x/validation#form-request-validation),
+  [autorização](https://laravel.com/docs/13.x/authorization),
+  [API Resources](https://laravel.com/docs/13.x/eloquent-resources),
+  [carregamento de relacionamentos](https://laravel.com/docs/13.x/eloquent-relationships#preventing-lazy-loading),
+  [testes HTTP](https://laravel.com/docs/13.x/http-tests)
+- Ferramentas: [Pint](https://laravel.com/docs/13.x/pint), [Larastan](https://github.com/larastan/larastan),
+  [cobertura no PHPUnit](https://docs.phpunit.de/en/13.1/code-coverage.html)
+- Segurança: [OWASP API Security Top 10 (2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10)
