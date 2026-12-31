@@ -89,6 +89,8 @@ Para rodar um teste só: `php artisan test --filter=nome_do_teste`.
 - Toda rota nova entra no grupo `auth:sanctum` de `routes/api.php`. Públicas são só cadastro e login.
 - Senha sempre com hash e escondida (`#[Hidden]` em `User`). Campos graváveis são listados em `#[Fillable]`.
 - Não existe dono nem perfil: qualquer usuário logado altera todos os clientes. É limite conhecido do projeto.
+- Limites conhecidos, pela ótica da OWASP API Security: sem autorização por objeto (API1), token sem prazo e senha sem
+  tamanho mínimo (API2). Corrigir muda o contrato: só com pedido explícito.
 - `.env` não é versionado. A `APP_KEY` de `phpunit.xml` serve só para os testes.
 
 ## Definition of Done

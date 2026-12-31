@@ -1,8 +1,20 @@
 # origo-api
 
+[![CI](https://github.com/rcjrpaulo/origo-api/actions/workflows/ci.yml/badge.svg)](https://github.com/rcjrpaulo/origo-api/actions/workflows/ci.yml)
+
 API REST de cadastro de **clientes** e **planos**, com login por token. Foi escrita em 2021 como teste técnico e é o back-end do front-end [origo-web](https://github.com/rcjrpaulo/origo-web) (Nuxt), que consome estas rotas.
 
 Atualizado em **dezembro de 2026**: saiu do Laravel 8 para o Laravel 13, sem mudar rotas, payloads nem o formato das respostas.
+
+## Destaques técnicos
+
+- **Contrato preservado na atualização**: rotas, payloads e formato das respostas de 2021 continuam os mesmos, do Laravel 8 ao 13. Os testes conferem o JSON inteiro das rotas, não só o status.
+- **Laravel idiomático, sem camada sobrando**: validação em Form Requests, saída em API Resources, regra da entidade no model e um tratador único de erros.
+- **Sem N+1**: o número de consultas da listagem não depende da quantidade de clientes, e um teste garante isso.
+- **Análise estática no nível máximo** (Larastan), sem baseline, e `strict_types` em todos os arquivos.
+- **Cobertura mínima de 99%** exigida por script e pela CI, com testes que rodam em SQLite na memória.
+
+Como as peças se encaixam e por quê: [`docs/agents/architecture.md`](docs/agents/architecture.md).
 
 ## Stack
 
