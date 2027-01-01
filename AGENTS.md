@@ -1,101 +1,108 @@
 # AGENTS.md
 
-Guia para agentes de código neste repositório. `CLAUDE.md` é um link simbólico para este arquivo.
+Guide for coding agents in this repository. `CLAUDE.md` is a symbolic link to this file.
 
-## Contexto
+## Context
 
-API REST de **clientes** e **planos** com login por token, consumida pelo front-end
-[origo-web](https://github.com/rcjrpaulo/origo-web). Nasceu em 2021 (Laravel 8) e hoje roda em Laravel 13. As rotas, os
-payloads e o formato das respostas são os mesmos de 2021, porque o front-end depende deles.
+REST API for **clients** and **plans** with token login, consumed by the front end
+[origo-web](https://github.com/rcjrpaulo/origo-web). It was born in 2021 (Laravel 8) and runs on Laravel 13 today. The
+behavior and the shape of the responses are the same as in 2021, because the front end depends on them. In December 2026
+the route and field names were translated from Portuguese to English, together with origo-web.
 
-As regras de negócio estão no `README.md` (seção "Regras de negócio"), cada uma com o arquivo onde mora.
+The business rules are in `README.md` ("Business rules" section), each one with the file where it lives.
 
-| Arquivo | Quando ler |
+| File | When to read |
 | --- | --- |
-| `README.md` | Endpoints, regras de negócio e como subir o projeto |
-| `docs/agents/architecture.md` | Antes de criar ou mover código em `app/` ou `routes/` |
-| `docs/agents/testing.md` | Antes de escrever ou mudar teste |
-| `docs/agents/database.md` | Antes de mexer em migration, model, factory ou seeder |
-| `docs/agents/skills/*.md` | Ao planejar, implementar, revisar, testar ou simplificar a documentação |
+| `README.md` | Endpoints, business rules and how to start the project |
+| `docs/agents/architecture.md` | Before creating or moving code in `app/` or `routes/` |
+| `docs/agents/testing.md` | Before writing or changing a test |
+| `docs/agents/database.md` | Before touching a migration, model, factory or seeder |
+| `docs/agents/skills/*.md` | When planning, implementing, reviewing, testing or simplifying the documentation |
 
-## Restrições absolutas
+## Language
 
-1. **O contrato da API não muda sem combinar com o origo-web.** Rota, nome de campo, ordem das mensagens, status e
-   formato do JSON. Há irregularidades de propósito, que os testes congelam:
-   - criar e alterar cliente devolvem o model direto e status 200; mostrar devolve dentro de `data`;
-   - a mensagem de validação termina com um espaço;
-   - o 403 ao apagar usa a chave `errors` (plural); todos os outros erros usam `error`;
-   - `links.self` da listagem é o texto fixo `link-value`.
-2. **Todo erro em `/api/*` sai por `ApiExceptionRenderer`.** Não monte JSON de erro em controller. A única exceção é o
-   403 de `ClienteController::destroy`.
-3. **As mensagens de `lang/en/validation.php` fazem parte do contrato.** Não troque pelas padrão do Laravel novo.
-4. **Alterar cliente sem `planos` remove todos os planos dele.** Parece bug, mas é a regra documentada.
-5. **Cliente e plano são apagados com `SoftDeletes`.** Validação que cita plano usa `withoutTrashed()`.
-6. **Sem camada extra sobre o Eloquent.** Nada de Repository, Service que só repassa chamada ou classe de DTO.
+Code, database, comments, documentation and commits are in English. Text that the end user reads stays in Portuguese: the
+refusal to delete a client and the field labels inside the validation messages (`HasPortugueseAttributeLabels`).
+
+## Absolute constraints
+
+1. **The API contract does not change without agreeing it with origo-web.** Route, field name, message order, status and
+   JSON shape. Some irregularities are intentional and frozen by the tests:
+   - creating and updating a client return the model directly with status 200; showing one returns it inside `data`;
+   - the validation message ends with a space;
+   - the 403 on delete uses the `errors` key (plural); every other error uses `error`;
+   - `links.self` in the listing is the fixed text `link-value`.
+2. **Every error on `/api/*` goes out through `ApiExceptionRenderer`.** Do not build error JSON in a controller. The only
+   exception is the 403 in `ClientController::destroy`.
+3. **The messages in `lang/en/validation.php` are part of the contract**, and so are the field labels in
+   `HasPortugueseAttributeLabels`. Do not replace them with the defaults of newer Laravel versions.
+4. **Updating a client without `plans` removes all its plans.** It looks like a bug, but it is the documented rule.
+5. **Clients and plans are deleted with `SoftDeletes`.** Validation that mentions a plan uses `withoutTrashed()`.
+6. **No extra layer on top of Eloquent.** No Repository, no Service that only forwards a call, no DTO class.
 
 ## Stack
 
-PHP 8.4 ou mais novo (Docker usa 8.6; a CI, 8.5), Laravel 13, Sanctum 4, PHPUnit 13, Pint 1, Larastan 3. SQLite por
-padrão, MySQL opcional. Não há Node, `package.json` nem telas.
+PHP 8.4 or newer (Docker uses 8.6; CI, 8.5), Laravel 13, Sanctum 4, PHPUnit 13, Pint 1, Larastan 3. SQLite by default,
+MySQL optional. There is no Node, no `package.json` and no screens.
 
-## Estrutura
+## Structure
 
 ```
-app/Exceptions/ApiExceptionRenderer.php   formato único dos erros da API
-app/Http/Controllers/api/v1/              um controller por recurso (Auth, Cliente, Plano)
-app/Http/Requests/                        validação da entrada
-app/Http/Resources/                       formato da saída de clientes e planos
-app/Models/                               relacionamentos, casts e regras da entidade
-bootstrap/app.php                         rotas, limite de 60 req/min e registro do tratador de erros
-database/                                 migrations, factories e seeders
-lang/en/validation.php                    mensagens de validação (contrato)
-routes/api.php                            todas as rotas, com prefixo v1
-tests/                                    Unit, Feature e coverage-check.php
+app/Exceptions/ApiExceptionRenderer.php   single format of the API errors
+app/Http/Controllers/api/v1/              one controller per resource (Auth, Client, Plan)
+app/Http/Requests/                        input validation
+app/Http/Resources/                       output format of clients and plans
+app/Models/                               relations, casts and entity rules
+bootstrap/app.php                         routes, 60 req/min limit and error handler registration
+database/                                 migrations, factories and seeders
+lang/en/validation.php                    validation messages (contract)
+routes/api.php                            every route, prefixed with v1
+tests/                                    Unit, Feature and coverage-check.php
 ```
 
-## Comandos
+## Commands
 
-| Comando | O que faz |
+| Command | What it does |
 | --- | --- |
-| `composer lint` | Confere a formatação (Pint) |
-| `composer format` | Corrige a formatação |
-| `composer analyse` | Larastan no nível máximo |
-| `composer test` | Todos os testes, em SQLite na memória |
-| `composer test:coverage` | Testes com cobertura; falha abaixo de 99% |
+| `composer lint` | Checks the formatting (Pint) |
+| `composer format` | Fixes the formatting |
+| `composer analyse` | Larastan at the maximum level |
+| `composer test` | All tests, on in-memory SQLite |
+| `composer test:coverage` | Tests with coverage; fails below 99% |
 
-Sem PHP na máquina, ponha `.githooks/com-php.sh` na frente (`.githooks/com-php.sh composer lint`): ele usa a imagem
-Docker `origo-api-coverage`. A criação da imagem está no `README.md`.
+Without PHP on the machine, prefix them with `.githooks/with-php.sh` (`.githooks/with-php.sh composer lint`): it uses the
+Docker image `origo-api-coverage`. How to build the image is in `README.md`.
 
-Para rodar um teste só: `php artisan test --filter=nome_do_teste`.
+To run a single test: `php artisan test --filter=test_name`.
 
-## Lint, formatação e hooks
+## Lint, formatting and hooks
 
-- `pint.json`: preset `laravel` mais `declare(strict_types=1)` em todo arquivo PHP.
-- `phpstan.neon.dist`: nível `max`, sem baseline e sem erro ignorado. Relacionamento leva o tipo genérico no PHPDoc.
-- `.githooks/`, ligados com `git config core.hooksPath .githooks`:
+- `pint.json`: `laravel` preset plus `declare(strict_types=1)` in every PHP file.
+- `phpstan.neon.dist`: level `max`, no baseline and no ignored error. Relations carry the generic type in the PHPDoc.
+- `.githooks/`, enabled with `git config core.hooksPath .githooks`:
   - `commit-msg`: Conventional Commits;
-  - `pre-commit`: Pint nos arquivos PHP do commit;
-  - `pre-push`: lint, análise e cobertura.
+  - `pre-commit`: Pint on the PHP files of the commit;
+  - `pre-push`: lint, analysis and coverage.
 
-## Git e publicação
+## Git and publishing
 
-- Branch principal: `master`. Trabalhe em branch com PR; a CI (`.github/workflows/ci.yml`) roda no PR.
-- Commits em português, no formato `tipo(escopo): descrição`.
-- Não há publicação automática: o projeto é executado localmente ou por Docker.
-- Commit só de formatação entra em `.git-blame-ignore-revs`.
+- Main branch: `master`. Work on a branch with a PR; CI (`.github/workflows/ci.yml`) runs on the PR.
+- Commits in English, in the format `type(scope): description`.
+- There is no automatic publishing: the project runs locally or through Docker.
+- A formatting-only commit goes into `.git-blame-ignore-revs`.
 
-## Segurança
+## Security
 
-- Toda rota nova entra no grupo `auth:sanctum` de `routes/api.php`. Públicas são só cadastro e login.
-- Senha sempre com hash e escondida (`#[Hidden]` em `User`). Campos graváveis são listados em `#[Fillable]`.
-- Não existe dono nem perfil: qualquer usuário logado altera todos os clientes. É limite conhecido do projeto.
-- Limites conhecidos, pela ótica da OWASP API Security: sem autorização por objeto (API1), token sem prazo e senha sem
-  tamanho mínimo (API2). Corrigir muda o contrato: só com pedido explícito.
-- `.env` não é versionado. A `APP_KEY` de `phpunit.xml` serve só para os testes.
+- Every new route goes into the `auth:sanctum` group in `routes/api.php`. Only register and login are public.
+- Passwords are always hashed and hidden (`#[Hidden]` on `User`). Writable fields are listed in `#[Fillable]`.
+- There is no owner or role: any logged-in user changes every client. It is a known limit of the project.
+- Known limits, from the OWASP API Security point of view: no per-object authorization (API1), tokens that never expire and
+  passwords without a minimum length (API2). Fixing them changes the contract: only on explicit request.
+- `.env` is not versioned. The `APP_KEY` in `phpunit.xml` is used by the tests only.
 
 ## Definition of Done
 
-- [ ] `composer lint`, `composer analyse` e `composer test:coverage` passam
-- [ ] Rota nova ou alterada chamada de verdade por HTTP, com o caso de sucesso e os erros 401, 404 e 422 que se aplicam
-- [ ] Regra nova ou alterada descrita no `README.md`, com o arquivo onde mora
-- [ ] Resposta existente continua igual, ou a mudança foi combinada com o origo-web
+- [ ] `composer lint`, `composer analyse` and `composer test:coverage` pass
+- [ ] New or changed route really called over HTTP, with the success case and the 401, 404 and 422 errors that apply
+- [ ] New or changed rule described in `README.md`, with the file where it lives
+- [ ] Existing response is still the same, or the change was agreed with origo-web

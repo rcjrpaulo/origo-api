@@ -1,41 +1,43 @@
-# Testes
+# Tests
 
-PHPUnit 13 com SQLite em memória. Nenhum teste usa rede, `.env` ou o banco local.
+PHPUnit 13 with in-memory SQLite. No test uses the network, `.env` or the local database.
 
-| Nível | Pasta | O que cobre |
+| Level | Folder | What it covers |
 | --- | --- | --- |
-| HTTP | `tests/Feature` | Rota inteira: middleware, validação, banco e JSON exato |
-| Unidade | `tests/Unit` | Regras dos models e `ApiExceptionRenderer`, caso a caso |
+| HTTP | `tests/Feature` | The whole route: middleware, validation, database and exact JSON |
+| Unit | `tests/Unit` | Model rules and `ApiExceptionRenderer`, case by case |
 
-## Comandos
+## Commands
 
 ```bash
-composer test                                  # tudo
-php artisan test --filter=ClienteTest          # uma classe ou um teste
-composer test:coverage                         # tudo, com cobertura
+composer test                                  # everything
+php artisan test --filter=ClientTest           # one class or one test
+composer test:coverage                         # everything, with coverage
 ```
 
-## Cobertura
+## Coverage
 
-Mínimo de 99% em Classes, Methods e Lines, conferido por `tests/coverage-check.php`. Entram `app/`, `routes/` e
-`bootstrap/app.php`. Não use `@codeCoverageIgnore` nem tire arquivo do `phpunit.xml` para passar. O PHPUnit só conta uma
-classe como coberta quando todos os métodos dela estão, então um método esquecido derruba o número de Classes.
+Minimum of 99% in Classes, Methods and Lines, checked by `tests/coverage-check.php`. It includes `app/`, `routes/` and
+`bootstrap/app.php`. Do not use `@codeCoverageIgnore` or remove a file from `phpunit.xml` to pass. PHPUnit only counts a
+class as covered when all its methods are, so one forgotten method brings the Classes number down.
 
-## Convenções
+## Conventions
 
-- Nome em inglês, descrevendo o comportamento: `test_update_without_plans_removes_every_plan_of_the_client`.
-- `RefreshDatabase` em toda classe que toca o banco; dados pelas factories.
-- **Resposta conferida por inteiro** com `assertExactJson`: o corpo é contrato com o origo-web, então campo a mais também
-  é falha.
-- Recusa confere também o banco: depois do 422, o registro continua como estava.
-- Variações da mesma regra vão em `#[DataProvider]`, com nome em cada caso (`invalidStorePayloads`, `deleteRuleCases`).
+- Names in English, describing the behavior: `test_update_without_plans_removes_every_plan_of_the_client`.
+- `RefreshDatabase` in every class that touches the database; data comes from the factories.
+- **The whole response is checked** with `assertExactJson`: the body is a contract with origo-web, so an extra field is a
+  failure too.
+- A refusal also checks the database: after the 422, the record is still as it was.
+- Variations of the same rule go into a `#[DataProvider]`, with a name for each case (`invalidStorePayloads`,
+  `deleteRuleCases`).
+- The expected validation messages keep the Portuguese field labels: that is the text the user reads.
 
-## Apoio
+## Helpers
 
 `tests/TestCase.php`:
 
-- `autenticar(?User $user)`: cria um token real do Sanctum e o envia nas próximas chamadas.
-- `usarToken(string $token)`: troca o token e esquece o usuário já resolvido. Use sempre que o teste mudar de usuário ou
-  revogar token; sem isso o Laravel reaproveita o usuário da chamada anterior.
+- `authenticate(?User $user)`: creates a real Sanctum token and sends it in the next calls.
+- `useToken(string $token)`: changes the token and forgets the user already resolved. Use it whenever the test switches
+  users or revokes a token; without it Laravel reuses the user of the previous call.
 
-O limite de 60 requisições por minuto vale nos testes. Para avançar o tempo, `$this->travel(61)->seconds()`.
+The limit of 60 requests per minute applies to the tests. To move time forward, use `$this->travel(61)->seconds()`.

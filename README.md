@@ -2,53 +2,55 @@
 
 [![CI](https://github.com/rcjrpaulo/origo-api/actions/workflows/ci.yml/badge.svg)](https://github.com/rcjrpaulo/origo-api/actions/workflows/ci.yml)
 
-API REST de cadastro de **clientes** e **planos**, com login por token. Foi escrita em 2021 como teste técnico e é o back-end do front-end [origo-web](https://github.com/rcjrpaulo/origo-web) (Nuxt), que consome estas rotas.
+REST API to manage **clients** and **plans**, with token login. It was written in 2021 as a technical test and is the back end of [origo-web](https://github.com/rcjrpaulo/origo-web) (Nuxt), which consumes these routes.
 
-Atualizado em **dezembro de 2026**: saiu do Laravel 8 para o Laravel 13, sem mudar rotas, payloads nem o formato das respostas.
+Updated in **December 2026**: it went from Laravel 8 to Laravel 13 without changing behavior or the shape of the responses. After that, the code, the database, the routes and the field names were translated from Portuguese to English, together with origo-web.
 
-## Destaques técnicos
+> **Already had a local copy?** The tables and columns were renamed in the original migrations. A database created before the translation has to be recreated (`php artisan migrate:fresh --seed`, which erases its data).
 
-- **Contrato preservado na atualização**: rotas, payloads e formato das respostas de 2021 continuam os mesmos, do Laravel 8 ao 13. Os testes conferem o JSON inteiro das rotas, não só o status.
-- **Laravel idiomático, sem camada sobrando**: validação em Form Requests, saída em API Resources, regra da entidade no model e um tratador único de erros.
-- **Sem N+1**: o número de consultas da listagem não depende da quantidade de clientes, e um teste garante isso.
-- **Análise estática no nível máximo** (Larastan), sem baseline, e `strict_types` em todos os arquivos.
-- **Cobertura mínima de 99%** exigida por script e pela CI, com testes que rodam em SQLite na memória.
+## Technical highlights
 
-Como as peças se encaixam e por quê: [`docs/agents/architecture.md`](docs/agents/architecture.md).
+- **Contract preserved in the upgrade**: from Laravel 8 to 13, the statuses, messages and shape of the 2021 responses are the same. The tests check the whole JSON of the routes, not just the status.
+- **Idiomatic Laravel, no spare layer**: validation in Form Requests, output in API Resources, entity rule in the model and a single error handler.
+- **No N+1**: the number of queries of the listing does not depend on the number of clients, and a test guarantees it.
+- **Static analysis at the maximum level** (Larastan), no baseline, and `strict_types` in every file.
+- **Minimum coverage of 99%** enforced by a script and by CI, with tests that run on in-memory SQLite.
+
+How the pieces fit together and why: [`docs/agents/architecture.md`](docs/agents/architecture.md).
 
 ## Stack
 
-| O quê | Versão |
+| What | Version |
 | --- | --- |
-| PHP | 8.6 (mínimo 8.4) |
+| PHP | 8.6 (minimum 8.4) |
 | Laravel | 13 |
-| Laravel Sanctum (tokens da API) | 4 |
+| Laravel Sanctum (API tokens) | 4 |
 | PHPUnit | 13 |
-| Laravel Pint (formatação) | 1 |
-| Larastan (análise estática) | 3 |
-| Banco | SQLite por padrão, MySQL opcional |
+| Laravel Pint (formatting) | 1 |
+| Larastan (static analysis) | 3 |
+| Database | SQLite by default, MySQL optional |
 
-O projeto é só API: não tem front-end, `package.json` nem build de assets.
+The project is API only: no front end, no `package.json` and no asset build.
 
-## Como rodar
+## How to run
 
-### Com Docker (não precisa de PHP na máquina)
+### With Docker (no PHP needed on the machine)
 
 ```bash
 docker compose up --build
 ```
 
-Na primeira subida o contêiner instala as dependências, cria o `.env`, gera a chave, cria o banco SQLite e roda as migrations. A API fica em `http://localhost:8000` (para usar outra porta: `APP_PORT=8080 docker compose up`).
+On the first run the container installs the dependencies, creates `.env`, generates the key, creates the SQLite database and runs the migrations. The API is at `http://localhost:8000` (to use another port: `APP_PORT=8080 docker compose up`).
 
-Para carregar os dados de exemplo (usuário `admin@admin.com` / senha `admin`, 3 planos e 18 clientes), em outro terminal:
+To load the sample data (user `admin@admin.com` / password `admin`, 3 plans and 18 clients), in another terminal:
 
 ```bash
 docker compose exec api php artisan migrate:fresh --seed
 ```
 
-### Sem Docker
+### Without Docker
 
-Precisa de PHP 8.4 ou mais novo (extensões `mbstring` e `pdo_sqlite`) e do Composer.
+It needs PHP 8.4 or newer (`mbstring` and `pdo_sqlite` extensions) and Composer.
 
 ```bash
 cp .env.example .env
@@ -59,110 +61,111 @@ php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-Para usar MySQL no lugar do SQLite, troque `DB_CONNECTION` no `.env` e preencha as variáveis `DB_*` que estão comentadas.
+To use MySQL instead of SQLite, change `DB_CONNECTION` in `.env` and fill in the commented `DB_*` variables.
 
-## Como testar
+## How to test
 
 ```bash
-# com Docker
+# with Docker
 docker compose run --rm api sh -c "composer install && php artisan test"
 
-# sem Docker
+# without Docker
 php artisan test
 ```
 
-Os testes usam SQLite em memória, então não mexem no banco local.
+The tests use in-memory SQLite, so they do not touch the local database.
 
-### Cobertura dos testes
+### Test coverage
 
-`composer test:coverage` roda os testes medindo a cobertura e **falha se Classes, Methods ou Lines ficarem abaixo de 99%** (números do relatório do PHPUnit). Hoje os três estão em 100%.
+`composer test:coverage` runs the tests measuring coverage and **fails if Classes, Methods or Lines fall below 99%** (numbers from the PHPUnit report). Today all three are at 100%.
 
-Entra na medição todo o código do projeto: `app/`, `routes/` e `bootstrap/app.php`. Nada disso é excluído. Ficam de fora só os arquivos que não são lógica do projeto: `config/`, `database/` (migrations, factories e seeders), `lang/`, `public/` e `artisan`.
+All the project code is measured: `app/`, `routes/` and `bootstrap/app.php`. None of it is excluded. Only the files that are not project logic are left out: `config/`, `database/` (migrations, factories and seeders), `lang/`, `public/` and `artisan`.
 
-Precisa da extensão `pcov` ou `xdebug`. Com Docker, a imagem com o pcov é o alvo `coverage` do `Dockerfile`:
+It needs the `pcov` or `xdebug` extension. With Docker, the image with pcov is the `coverage` target of the `Dockerfile`:
 
 ```bash
 docker build --target coverage -t origo-api-coverage .
 docker run --rm -v "$PWD":/app origo-api-coverage sh -c "composer install && composer test:coverage"
 ```
 
-## Desenvolvimento
+## Development
 
-| Comando | O que faz |
+| Command | What it does |
 | --- | --- |
-| `composer lint` | Confere a formatação |
-| `composer format` | Corrige a formatação |
-| `composer analyse` | Análise estática com Larastan, no nível máximo |
-| `composer test:coverage` | Testes com cobertura mínima de 99% |
+| `composer lint` | Checks the formatting |
+| `composer format` | Fixes the formatting |
+| `composer analyse` | Static analysis with Larastan, at the maximum level |
+| `composer test:coverage` | Tests with a minimum coverage of 99% |
 
-Ligue os hooks do Git uma vez, depois de clonar:
+Enable the Git hooks once, after cloning:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-Eles conferem a mensagem do commit (Conventional Commits), a formatação dos arquivos alterados e, no push, lint, análise e cobertura. Sem PHP na máquina, os hooks usam a imagem Docker `origo-api-coverage` criada acima. O mesmo vale para os comandos da tabela: `.githooks/com-php.sh composer lint`.
+They check the commit message (Conventional Commits), the formatting of the changed files and, on push, lint, analysis and coverage. Without PHP on the machine, the hooks use the Docker image `origo-api-coverage` built above. The same goes for the commands in the table: `.githooks/with-php.sh composer lint`.
 
-Arquitetura, convenções de teste e regras para quem contribui (pessoas e agentes de IA): [`AGENTS.md`](AGENTS.md).
+Architecture, test conventions and rules for contributors (people and AI agents): [`AGENTS.md`](AGENTS.md).
 
 ## Endpoints
 
-Todas as rotas ficam em `/api/v1`. As marcadas com "Sim" pedem o cabeçalho `Authorization: Bearer <token>`, com o token devolvido pelo login.
+Every route is under `/api/v1`. The ones marked "Yes" require the header `Authorization: Bearer <token>`, with the token returned by the login.
 
-| Método | Rota | Token | O que faz |
+| Method | Route | Token | What it does |
 | --- | --- | --- | --- |
-| POST | `/api/v1/auth/register` | Não | Cria um usuário (`name`, `email`, `password`) |
-| POST | `/api/v1/auth/login` | Não | Devolve `{"token": "..."}` (`email`, `password`) |
-| GET | `/api/v1/auth/user` | Sim | Devolve o usuário do token |
-| POST | `/api/v1/auth/logout` | Sim | Invalida o token usado na chamada |
-| POST | `/api/v1/auth/logout-all-devices` | Sim | Invalida todos os tokens do usuário |
-| GET | `/api/v1/clientes` | Sim | Lista clientes com seus planos, 30 por página (`?page=2`) |
-| POST | `/api/v1/clientes` | Sim | Cria um cliente |
-| GET | `/api/v1/clientes/{id}` | Sim | Mostra um cliente com seus planos |
-| PUT/PATCH | `/api/v1/clientes/{id}` | Sim | Altera um cliente |
-| DELETE | `/api/v1/clientes/{id}` | Sim | Apaga um cliente |
-| GET | `/api/v1/planos` | Sim | Lista os planos |
+| POST | `/api/v1/auth/register` | No | Creates a user (`name`, `email`, `password`) |
+| POST | `/api/v1/auth/login` | No | Returns `{"token": "..."}` (`email`, `password`) |
+| GET | `/api/v1/auth/user` | Yes | Returns the user of the token |
+| POST | `/api/v1/auth/logout` | Yes | Invalidates the token used in the call |
+| POST | `/api/v1/auth/logout-all-devices` | Yes | Invalidates every token of the user |
+| GET | `/api/v1/clients` | Yes | Lists clients with their plans, 30 per page (`?page=2`) |
+| POST | `/api/v1/clients` | Yes | Creates a client |
+| GET | `/api/v1/clients/{id}` | Yes | Shows a client with its plans |
+| PUT/PATCH | `/api/v1/clients/{id}` | Yes | Updates a client |
+| DELETE | `/api/v1/clients/{id}` | Yes | Deletes a client |
+| GET | `/api/v1/plans` | Yes | Lists the plans |
 
-Campos do cliente: `nome`, `email`, `telefone`, `estado`, `cidade`, `data_de_nascimento` (`AAAA-MM-DD`) e `planos` (lista de ids de planos).
+Client fields: `name`, `email`, `phone`, `state`, `city`, `birth_date` (`YYYY-MM-DD`) and `plans` (list of plan ids).
 
-Erros voltam sempre como JSON no formato `{"error": "mensagem"}`, com o status HTTP correspondente (401 sem token, 404 não encontrado, 422 validação, 429 limite de requisições). O limite é de 60 requisições por minuto.
+Errors always come back as JSON in the format `{"error": "message"}`, with the matching HTTP status (401 without a token, 404 not found, 422 validation, 429 request limit). The limit is 60 requests per minute.
 
-Fora da API, `GET /` devolve o nome do projeto e o endereço da API, e `GET /up` é a checagem de saúde do Laravel.
+Outside the API, `GET /` returns the project name and the API address, and `GET /up` is Laravel's health check.
 
-Em `docs/Insomnia_2021-03-14.json` há uma coleção do Insomnia com exemplos de todas as chamadas.
+`docs/Insomnia_2021-03-14.json` has an Insomnia collection with examples of every call.
 
-## Regras de negócio
+## Business rules
 
-Entre parênteses está o arquivo onde cada regra mora.
+The file where each rule lives is in parentheses.
 
-### Login e tokens
+### Login and tokens
 
-- **Cadastro**: `name`, `email` e `password` são obrigatórios e precisam ser texto. O e-mail precisa ser válido e não pode já estar em uso por outro usuário. A senha é guardada com hash, nunca em texto puro, e nunca aparece nas respostas. (`RegisterRequest`, `AuthController::register`, `Models/User`)
-- **Cadastrar não faz login**: o cadastro devolve só o usuário. Para receber um token é preciso chamar o login. (`AuthController::register`)
-- **Login**: com e-mail e senha corretos, a API cria um token novo e devolve. Cada login cria outro token, então a mesma pessoa pode estar logada em vários aparelhos. E-mail ou senha errados devolvem 422 com `The credentials sent are incorrect.` (`LoginRequest`, `AuthController::login`)
-- **Tokens não vencem sozinhos**: só param de valer com logout. (`config/sanctum.php`, `expiration` nulo)
-- **Logout** apaga só o token usado na chamada; os outros aparelhos continuam logados. **Logout de todos os aparelhos** apaga todos os tokens daquele usuário, sem mexer nos de outras pessoas. (`AuthController::logout`, `AuthController::logoutAllDevices`)
-- **Rotas protegidas**: clientes, planos, `auth/user` e os dois logouts só respondem com token válido. Sem token, ou com token inválido ou já apagado, a resposta é 401 `{"error": "Unauthenticated."}`. (`routes/api.php`, middleware `auth:sanctum`)
-- **Não existe dono nem perfil**: qualquer usuário logado vê e altera todos os clientes. (não há policies no projeto)
+- **Registration**: `name`, `email` and `password` are required and have to be text. The email has to be valid and cannot be already in use by another user. The password is stored hashed, never in plain text, and never appears in the responses. (`RegisterRequest`, `AuthController::register`, `Models/User`)
+- **Registering does not log in**: registration returns only the user. To receive a token it is necessary to call the login. (`AuthController::register`)
+- **Login**: with the right email and password, the API creates a new token and returns it. Each login creates another token, so the same person can be logged in on several devices. A wrong email or password returns 422 with `The credentials sent are incorrect.` (`LoginRequest`, `AuthController::login`)
+- **Tokens do not expire by themselves**: they only stop working after a logout. (`config/sanctum.php`, null `expiration`)
+- **Logout** deletes only the token used in the call; the other devices stay logged in. **Logout from all devices** deletes every token of that user, without touching those of other people. (`AuthController::logout`, `AuthController::logoutAllDevices`)
+- **Protected routes**: clients, plans, `auth/user` and the two logouts only answer with a valid token. Without a token, or with an invalid or already deleted one, the response is 401 `{"error": "Unauthenticated."}`. (`routes/api.php`, `auth:sanctum` middleware)
+- **There is no owner or role**: any logged-in user sees and changes every client. (there are no policies in the project)
 
-### Clientes
+### Clients
 
-- **Criar**: `nome`, `email`, `telefone`, `estado` e `cidade` são obrigatórios e precisam ser texto. `data_de_nascimento` é obrigatória e precisa ser uma data que existe. (`StoreClienteRequest`)
-- **E-mail único**: dois clientes não podem ter o mesmo e-mail. Na alteração, o cliente pode manter o próprio e-mail. (`StoreClienteRequest`, `UpdateClienteRequest`, índice único na migration de `clientes`)
-- **Alterar**: o `email` é sempre obrigatório, mesmo quando não muda. Os outros campos são opcionais; o que não for enviado fica como estava. (`UpdateClienteRequest`, `ClienteController::update`)
-- **Planos do cliente**: um cliente pode ter vários planos e um plano pode ter vários clientes. `planos` é opcional e, quando vem, precisa ser uma lista de ids de planos que existem. (`Models/Cliente::planos`, `Models/Plano::clientes`, tabela `cliente_plano`, `StoreClienteRequest`, `UpdateClienteRequest`)
-- **A lista de planos enviada substitui a anterior**. Se a alteração não mandar `planos`, o cliente fica sem nenhum plano. (`ClienteController::store` e `update`, `sync`)
-- **Quem não pode ser apagado**: cliente do estado `São Paulo` que tenha o plano `Free`. A tentativa devolve 403 com `{"errors": ["Impossível deletar um cliente de plano Free do estado de São Paulo"]}` (este é o único erro com a chave `errors`, no plural). A listagem já avisa isso no campo `pode_deletar`. (`Models/Cliente::getPodeDeletarAttribute`, `ClienteController::destroy`, `ClienteCollection`)
-- **Apagar não remove do banco**: o cliente só é marcado como apagado. Ele some da listagem e passa a responder 404, mas o e-mail dele continua reservado e não pode ser usado em outro cliente. (`SoftDeletes` em `Models/Cliente`)
-- **Listagem**: 30 clientes por página, cada um com seus planos. (`ClienteController::index`)
+- **Create**: `name`, `email`, `phone`, `state` and `city` are required and have to be text. `birth_date` is required and has to be a date that exists. (`StoreClientRequest`)
+- **Unique email**: two clients cannot have the same email. On update, the client may keep its own email. (`StoreClientRequest`, `UpdateClientRequest`, unique index in the `clients` migration)
+- **Update**: `email` is always required, even when it does not change. The other fields are optional; whatever is not sent stays as it was. (`UpdateClientRequest`, `ClientController::update`)
+- **Plans of the client**: a client can have several plans and a plan can have several clients. `plans` is optional and, when sent, has to be a list of ids of plans that exist. (`Models/Client::plans`, `Models/Plan::clients`, `client_plan` table, `StoreClientRequest`, `UpdateClientRequest`)
+- **The list of plans sent replaces the previous one**. If the update does not send `plans`, the client ends up with no plan. (`ClientController::store` and `update`, `sync`)
+- **Who cannot be deleted**: a client from the state of `São Paulo` who has the `Free` plan. The attempt returns 403 with `{"errors": ["Impossível deletar um cliente de plano Free do estado de São Paulo"]}` (this is the only error with the `errors` key, in the plural). The listing already tells this in the `can_delete` field. (`Models/Client::getCanDeleteAttribute`, `ClientController::destroy`, `ClientCollection`)
+- **Deleting does not remove it from the database**: the client is only marked as deleted. It disappears from the listing and starts to answer 404, but its email stays reserved and cannot be used by another client. (`SoftDeletes` in `Models/Client`)
+- **Listing**: 30 clients per page, each with its plans. (`ClientController::index`)
 
-### Planos
+### Plans
 
-- **Só leitura**: a API apenas lista os planos. Não há rota para criar, alterar ou apagar. Os planos de exemplo (`Free` 0, `Basic` 100, `Plus` 187) vêm do seeder. (`routes/api.php`, `PlanoController`, `PlanoSeeder`)
-- **Plano apagado no banco** não aparece na lista, não aparece nos clientes e não pode ser ligado a um cliente. (`SoftDeletes` em `Models/Plano`, `StoreClienteRequest`, `UpdateClienteRequest`)
+- **Read only**: the API just lists the plans. There is no route to create, change or delete them. The sample plans (`Free` 0, `Basic` 100, `Plus` 187) come from the seeder. (`routes/api.php`, `PlanController`, `PlanSeeder`)
+- **A plan deleted in the database** does not show up in the list or in the clients, and cannot be linked to a client. (`SoftDeletes` in `Models/Plan`, `StoreClientRequest`, `UpdateClientRequest`)
 
-### Erros e limites
+### Errors and limits
 
-- **Formato dos erros**: os erros em `/api/*` saem como `{"error": "mensagem"}`. Na validação, a mensagem junta o primeiro erro de cada campo em uma frase só. O status é o do erro quando fica entre 400 e 500; qualquer outro caso vira 500. (`Exceptions/ApiExceptionRenderer`, registrado em `bootstrap/app.php`)
-- **Limite de 60 requisições por minuto**: contado por usuário quando há token e por IP nas rotas públicas (cadastro e login). Passou do limite, a resposta é 429 `{"error": "Too Many Attempts."}` até o minuto virar. Chamadas sem token a rotas protegidas são recusadas antes de entrar na conta. (`bootstrap/app.php`, `throttleApi('60,1')`)
-- **CORS liberado**: a API aceita chamadas de qualquer origem, para o front-end poder rodar em outro endereço. (`config/cors.php`)
+- **Error format**: errors on `/api/*` go out as `{"error": "message"}`. For validation, the message joins the first error of each field into a single sentence. The status is the one of the error when it is between 400 and 500; any other case becomes 500. (`Exceptions/ApiExceptionRenderer`, registered in `bootstrap/app.php`)
+- **Portuguese labels**: the client validation messages name the fields in Portuguese (`The telefone field is required.`), because origo-web shows that text to the user. (`Requests/Client/Concerns/HasPortugueseAttributeLabels`)
+- **Limit of 60 requests per minute**: counted per user when there is a token and per IP on the public routes (registration and login). Over the limit, the response is 429 `{"error": "Too Many Attempts."}` until the minute turns. Calls without a token to protected routes are refused before they count. (`bootstrap/app.php`, `throttleApi('60,1')`)
+- **Open CORS**: the API accepts calls from any origin, so the front end can run at another address. (`config/cors.php`)

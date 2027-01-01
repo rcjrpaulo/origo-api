@@ -1,64 +1,67 @@
-# Arquitetura
+# Architecture
 
-Laravel convencional: o framework já dá as camadas, e o projeto não cria outras.
+Conventional Laravel: the framework already provides the layers, and the project does not create others.
 
 ```
-rota (routes/api.php)
+route (routes/api.php)
   -> middleware (throttle, auth:sanctum)
-    -> Form Request (valida)
-      -> controller (coordena)
-        -> model Eloquent (dados, relacionamentos, regra da entidade)
-      <- API Resource ou model (formato da saída)
-  exceção em qualquer ponto -> ApiExceptionRenderer -> {"error": "..."}
+    -> Form Request (validates)
+      -> controller (coordinates)
+        -> Eloquent model (data, relations, entity rule)
+      <- API Resource or model (output format)
+  exception at any point -> ApiExceptionRenderer -> {"error": "..."}
 ```
 
-O model não conhece HTTP. O Resource lê o model e não consulta o banco por conta própria.
+The model knows nothing about HTTP. The Resource reads the model and does not query the database on its own.
 
-## Onde colocar cada coisa
+## Where each thing goes
 
-| Preciso de | Vai em | Exemplo real |
+| I need | Goes in | Real example |
 | --- | --- | --- |
-| Validar entrada | Form Request | `UpdateClienteRequest`: e-mail único, ignorando o próprio cliente da rota |
-| Regra sobre um registro | Accessor ou método do model | `Cliente::getPodeDeletarAttribute` |
-| Relacionamento | Model | `Cliente::planos`, `Plano::clientes` |
-| Formato da saída | Resource | `ClienteResource` (um), `ClienteCollection` (lista, com `pode_deletar`) |
-| Traduzir exceção em resposta | `ApiExceptionRenderer` | Validação vira uma frase com o primeiro erro de cada campo |
-| Usuário logado | `#[CurrentUser] User $user` no método | `AuthController::logout` |
+| To validate input | Form Request | `UpdateClientRequest`: unique email, ignoring the client in the route |
+| A rule about one record | Model accessor or method | `Client::getCanDeleteAttribute` |
+| A relation | Model | `Client::plans`, `Plan::clients` |
+| The output format | Resource | `ClientResource` (one), `ClientCollection` (list, with `can_delete`) |
+| To turn an exception into a response | `ApiExceptionRenderer` | Validation becomes a sentence with the first error of each field |
+| The logged-in user | `#[CurrentUser] User $user` in the method | `AuthController::logout` |
 
-Controller tem os métodos REST e poucas linhas: recebe o Form Request, chama o Eloquent e devolve. Se aparecer regra que
-envolva mais de um model ou um serviço externo, aí sim cabe uma classe de ação em `app/Actions`. Hoje nenhuma regra
-pede isso e a pasta não existe.
+Controllers have the REST methods and few lines: they receive the Form Request, call Eloquent and return. If a rule shows up
+that involves more than one model or an external service, then an action class in `app/Actions` is justified. No rule needs
+it today and the folder does not exist.
 
-## Decisões que valem saber
+## Decisions worth knowing
 
-- **`pode_deletar` na listagem.** A regra lê o relacionamento `planoFree`. `ClienteController::index` carrega `planos` e
-  `planoFree` de uma vez; sem isso haveria uma consulta por cliente de São Paulo. O teste
-  `test_index_does_not_run_extra_queries_for_each_client` protege essa conta.
-- **`Model::preventLazyLoading`** em `AppServiceProvider`: fora de produção, relacionamento carregado um a um dentro de uma
-  lista vira erro. Carregue antes, com `with()` ou `load()`.
-- **403 ao apagar não é Policy.** A recusa depende do cliente (estado e plano), não de quem pede. Policy passa a fazer
-  sentido se o projeto ganhar dono ou perfil de usuário.
-- **`ClienteCollection` repete os campos de `ClienteResource`** porque a lista tem `pode_deletar` antes de `planos`.
-  Campo novo entra nos dois.
-- **Pastas `api/v1` em minúsculas** vêm da primeira versão e fazem parte do namespace. Siga o mesmo caminho em código
-  novo desses grupos.
-- **Limite de requisições** fica em `bootstrap/app.php` (`throttleApi('60,1')`), por usuário ou por IP.
+- **`can_delete` in the listing.** The rule reads the `freePlan` relation. `ClientController::index` loads `plans` and
+  `freePlan` at once; without that there would be one query per client from São Paulo. The test
+  `test_index_does_not_run_extra_queries_for_each_client` protects that count.
+- **`Model::preventLazyLoading`** in `AppServiceProvider`: outside production, loading a relation one by one inside a list
+  raises an error. Load it beforehand, with `with()` or `load()`.
+- **Portuguese labels in the validation messages.** The fields are named in English, but origo-web shows the message to the
+  user as it is. `HasPortugueseAttributeLabels` gives the client requests the names that go into the text (`plans.*`
+  becomes `planos.0`). It is not in `lang/` because the user registration also has a `name`, with another label.
+- **The 403 on delete is not a Policy.** The refusal depends on the client (state and plan), not on who asks. A Policy will
+  make sense if the project gains an owner or user role.
+- **`ClientCollection` repeats the fields of `ClientResource`** because the list has `can_delete` before `plans`.
+  A new field goes into both.
+- **The lowercase `api/v1` folders** come from the first version and are part of the namespace. Follow the same path for
+  new code in those groups.
+- **The request limit** is in `bootstrap/app.php` (`throttleApi('60,1')`), per user or per IP.
 
-## Criar um recurso novo
+## Creating a new resource
 
-Migration, model e factory; Form Requests de criação e alteração; controller em `api/v1`; rota dentro do grupo
-`auth:sanctum`; teste em `tests/Feature` cobrindo sucesso, 401, 404 e 422; endpoint e regras no `README.md`.
+Migration, model and factory; Form Requests for creating and updating; controller in `api/v1`; route inside the
+`auth:sanctum` group; test in `tests/Feature` covering success, 401, 404 and 422; endpoint and rules in `README.md`.
 
-## Referências
+## References
 
-Documentação oficial consultada para as decisões acima:
+Official documentation consulted for the decisions above:
 
-- Laravel 13: [estrutura de pastas](https://laravel.com/docs/13.x/structure),
-  [validação e Form Requests](https://laravel.com/docs/13.x/validation#form-request-validation),
-  [autorização](https://laravel.com/docs/13.x/authorization),
+- Laravel 13: [directory structure](https://laravel.com/docs/13.x/structure),
+  [validation and Form Requests](https://laravel.com/docs/13.x/validation#form-request-validation),
+  [authorization](https://laravel.com/docs/13.x/authorization),
   [API Resources](https://laravel.com/docs/13.x/eloquent-resources),
-  [carregamento de relacionamentos](https://laravel.com/docs/13.x/eloquent-relationships#preventing-lazy-loading),
-  [testes HTTP](https://laravel.com/docs/13.x/http-tests)
-- Ferramentas: [Pint](https://laravel.com/docs/13.x/pint), [Larastan](https://github.com/larastan/larastan),
-  [cobertura no PHPUnit](https://docs.phpunit.de/en/13.1/code-coverage.html)
-- Segurança: [OWASP API Security Top 10 (2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10)
+  [loading relations](https://laravel.com/docs/13.x/eloquent-relationships#preventing-lazy-loading),
+  [HTTP tests](https://laravel.com/docs/13.x/http-tests)
+- Tools: [Pint](https://laravel.com/docs/13.x/pint), [Larastan](https://github.com/larastan/larastan),
+  [PHPUnit coverage](https://docs.phpunit.de/en/13.1/code-coverage.html)
+- Security: [OWASP API Security Top 10 (2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10)
