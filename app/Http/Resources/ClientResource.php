@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Models\Cliente;
+use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin Cliente
+ * @mixin Client
  */
-class ClienteResource extends JsonResource
+class ClientResource extends JsonResource
 {
     /**
      * Transform the resource into an array.
@@ -22,13 +22,13 @@ class ClienteResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'nome' => $this->nome,
+            'name' => $this->name,
             'email' => $this->email,
-            'telefone' => $this->telefone,
-            'estado' => $this->estado,
-            'cidade' => $this->cidade,
-            'data_de_nascimento' => $this->data_de_nascimento->format('Y-m-d'),
-            'planos' => $this->planos,
+            'phone' => $this->phone,
+            'state' => $this->state,
+            'city' => $this->city,
+            'birth_date' => $this->birth_date->format('Y-m-d'),
+            'plans' => $this->plans,
         ];
     }
 }

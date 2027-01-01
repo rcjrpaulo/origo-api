@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Plano;
+use App\Models\Plan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Plano>
+ * @extends Factory<Plan>
  */
-class PlanoFactory extends Factory
+class PlanFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -20,8 +20,8 @@ class PlanoFactory extends Factory
     public function definition(): array
     {
         return [
-            'nome' => fake()->name(),
-            'valor_mensal' => rand(100, 1000),
+            'name' => fake()->name(),
+            'monthly_price' => rand(100, 1000),
         ];
     }
 }

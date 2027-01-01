@@ -11,21 +11,21 @@ use Illuminate\Support\Facades\Auth;
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Cria um token real do Sanctum (igual ao que o login devolve) e passa a
-     * enviá-lo como "Authorization: Bearer" nas próximas requisições do teste.
+     * Creates a real Sanctum token (the same kind the login returns) and sends
+     * it as "Authorization: Bearer" in the next requests of the test.
      */
-    protected function autenticar(?User $user = null): string
+    protected function authenticate(?User $user = null): string
     {
         $user ??= User::factory()->create();
 
-        return $this->usarToken($user->createToken('token-name')->plainTextToken);
+        return $this->useToken($user->createToken('token-name')->plainTextToken);
     }
 
     /**
-     * Troca o token enviado e esquece o usuário já resolvido, para que a
-     * próxima requisição seja autenticada do zero (como em uma chamada real).
+     * Changes the token being sent and forgets the user already resolved, so that
+     * the next request is authenticated from scratch (as in a real call).
      */
-    protected function usarToken(string $token): string
+    protected function useToken(string $token): string
     {
         Auth::forgetGuards();
         $this->withToken($token);

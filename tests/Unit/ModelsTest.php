@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Models\Cliente;
-use App\Models\Plano;
+use App\Models\Client;
+use App\Models\Plan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -16,57 +16,57 @@ class ModelsTest extends TestCase
 
     public function test_a_plan_knows_its_clients(): void
     {
-        $plano = Plano::factory()->create();
-        $outroPlano = Plano::factory()->create();
-        $ana = Cliente::factory()->create(['nome' => 'Ana']);
-        $bia = Cliente::factory()->create(['nome' => 'Bia']);
-        $apagado = Cliente::factory()->create(['nome' => 'Apagado']);
-        $ana->planos()->sync([$plano->id, $outroPlano->id]);
-        $bia->planos()->sync([$outroPlano->id]);
-        $apagado->planos()->sync([$plano->id]);
-        $apagado->delete();
+        $plan = Plan::factory()->create();
+        $otherPlan = Plan::factory()->create();
+        $ana = Client::factory()->create(['name' => 'Ana']);
+        $bia = Client::factory()->create(['name' => 'Bia']);
+        $deleted = Client::factory()->create(['name' => 'Deleted']);
+        $ana->plans()->sync([$plan->id, $otherPlan->id]);
+        $bia->plans()->sync([$otherPlan->id]);
+        $deleted->plans()->sync([$plan->id]);
+        $deleted->delete();
 
-        $this->assertSame(['Ana'], $plano->clientes()->pluck('nome')->all());
-        $this->assertEqualsCanonicalizing(['Ana', 'Bia'], $outroPlano->clientes()->pluck('nome')->all());
+        $this->assertSame(['Ana'], $plan->clients()->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['Ana', 'Bia'], $otherPlan->clients()->pluck('name')->all());
     }
 
     public function test_a_client_only_sees_plans_that_were_not_deleted(): void
     {
-        $basic = Plano::factory()->create(['nome' => 'Basic']);
-        $antigo = Plano::factory()->create(['nome' => 'Antigo']);
-        $cliente = Cliente::factory()->create();
-        $cliente->planos()->sync([$basic->id, $antigo->id]);
+        $basic = Plan::factory()->create(['name' => 'Basic']);
+        $old = Plan::factory()->create(['name' => 'Old']);
+        $client = Client::factory()->create();
+        $client->plans()->sync([$basic->id, $old->id]);
 
-        $antigo->delete();
+        $old->delete();
 
-        $this->assertSame(['Basic'], $cliente->planos()->pluck('nome')->all());
+        $this->assertSame(['Basic'], $client->plans()->pluck('name')->all());
     }
 
-    public function test_plano_free_returns_only_the_free_plan_of_the_client(): void
+    public function test_free_plan_returns_only_the_free_plan_of_the_client(): void
     {
-        $free = Plano::factory()->create(['nome' => 'Free']);
-        $plus = Plano::factory()->create(['nome' => 'Plus']);
-        $comFree = Cliente::factory()->create();
-        $comFree->planos()->sync([$free->id, $plus->id]);
-        $semFree = Cliente::factory()->create();
-        $semFree->planos()->sync([$plus->id]);
+        $free = Plan::factory()->create(['name' => 'Free']);
+        $plus = Plan::factory()->create(['name' => 'Plus']);
+        $withFree = Client::factory()->create();
+        $withFree->plans()->sync([$free->id, $plus->id]);
+        $withoutFree = Client::factory()->create();
+        $withoutFree->plans()->sync([$plus->id]);
 
-        $this->assertSame([$free->id], $comFree->planoFree()->pluck('planos.id')->all());
-        $this->assertSame([], $semFree->planoFree()->pluck('planos.id')->all());
+        $this->assertSame([$free->id], $withFree->freePlan()->pluck('plans.id')->all());
+        $this->assertSame([], $withoutFree->freePlan()->pluck('plans.id')->all());
     }
 
     /**
-     * @param  list<string>  $planos
+     * @param  list<string>  $plans
      */
     #[DataProvider('deleteRuleCases')]
-    public function test_a_client_can_be_deleted_unless_it_is_from_sao_paulo_on_the_free_plan(string $estado, array $planos, bool $podeDeletar): void
+    public function test_a_client_can_be_deleted_unless_it_is_from_sao_paulo_on_the_free_plan(string $state, array $plans, bool $canDelete): void
     {
-        $cliente = Cliente::factory()->create(['estado' => $estado]);
-        foreach ($planos as $nome) {
-            $cliente->planos()->attach(Plano::factory()->create(['nome' => $nome]));
+        $client = Client::factory()->create(['state' => $state]);
+        foreach ($plans as $name) {
+            $client->plans()->attach(Plan::factory()->create(['name' => $name]));
         }
 
-        $this->assertSame($podeDeletar, $cliente->podeDeletar);
+        $this->assertSame($canDelete, $client->canDelete);
     }
 
     /**
@@ -86,18 +86,18 @@ class ModelsTest extends TestCase
 
     public function test_the_birth_date_is_handled_as_a_date(): void
     {
-        $cliente = Cliente::factory()->create(['data_de_nascimento' => '1993-03-07']);
+        $client = Client::factory()->create(['birth_date' => '1993-03-07']);
 
-        $this->assertSame('1993-03-07', $cliente->fresh()->data_de_nascimento->format('Y-m-d'));
-        $this->assertSame('1993-03-07T00:00:00.000000Z', $cliente->fresh()->toArray()['data_de_nascimento']);
+        $this->assertSame('1993-03-07', $client->fresh()->birth_date->format('Y-m-d'));
+        $this->assertSame('1993-03-07T00:00:00.000000Z', $client->fresh()->toArray()['birth_date']);
     }
 
     public function test_only_the_listed_client_and_plan_fields_can_be_mass_assigned(): void
     {
-        $cliente = new Cliente(['nome' => 'Ana', 'email' => 'ana@teste.com', 'id' => 99, 'deleted_at' => now()]);
-        $plano = new Plano(['nome' => 'Free', 'valor_mensal' => 0, 'id' => 99]);
+        $client = new Client(['name' => 'Ana', 'email' => 'ana@test.com', 'id' => 99, 'deleted_at' => now()]);
+        $plan = new Plan(['name' => 'Free', 'monthly_price' => 0, 'id' => 99]);
 
-        $this->assertSame(['nome' => 'Ana', 'email' => 'ana@teste.com'], $cliente->getAttributes());
-        $this->assertSame(['nome' => 'Free', 'valor_mensal' => 0], $plano->getAttributes());
+        $this->assertSame(['name' => 'Ana', 'email' => 'ana@test.com'], $client->getAttributes());
+        $this->assertSame(['name' => 'Free', 'monthly_price' => 0], $plan->getAttributes());
     }
 }

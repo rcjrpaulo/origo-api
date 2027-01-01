@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Plano;
+use App\Models\Plan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -59,20 +59,20 @@ class ApiErrorTest extends TestCase
 
     public function test_the_limit_is_counted_per_logged_in_user(): void
     {
-        Plano::factory()->create();
-        $this->autenticar();
+        Plan::factory()->create();
+        $this->authenticate();
 
         for ($i = 1; $i <= 60; $i++) {
-            $this->getJson('/api/v1/planos')->assertStatus(200);
+            $this->getJson('/api/v1/plans')->assertStatus(200);
         }
 
-        $this->getJson('/api/v1/planos')
+        $this->getJson('/api/v1/plans')
             ->assertStatus(429)
             ->assertExactJson(['error' => 'Too Many Attempts.']);
 
-        $this->autenticar();
+        $this->authenticate();
 
-        $this->getJson('/api/v1/planos')
+        $this->getJson('/api/v1/plans')
             ->assertStatus(200)
             ->assertHeader('X-RateLimit-Remaining', 59);
     }
@@ -80,7 +80,7 @@ class ApiErrorTest extends TestCase
     public function test_requests_without_a_token_do_not_use_up_the_limit(): void
     {
         for ($i = 1; $i <= 61; $i++) {
-            $this->getJson('/api/v1/planos')->assertStatus(401);
+            $this->getJson('/api/v1/plans')->assertStatus(401);
         }
 
         $this->postJson('/api/v1/auth/login', [])
@@ -104,7 +104,7 @@ class ApiErrorTest extends TestCase
 
     public function test_api_responses_carry_the_cors_header(): void
     {
-        $response = $this->withHeader('Origin', 'http://localhost:3000')->get('/api/v1/planos');
+        $response = $this->withHeader('Origin', 'http://localhost:3000')->get('/api/v1/plans');
 
         $response->assertStatus(401);
         $response->assertHeader('Access-Control-Allow-Origin', '*');

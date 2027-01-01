@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Cliente;
+use App\Models\Client;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Cliente>
+ * @extends Factory<Client>
  */
-class ClienteFactory extends Factory
+class ClientFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -20,12 +20,12 @@ class ClienteFactory extends Factory
     public function definition(): array
     {
         return [
-            'nome' => fake()->name(),
+            'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'telefone' => '(35) 959386145',
-            'estado' => fake()->format('state'),
-            'cidade' => fake()->city(),
-            'data_de_nascimento' => today()->subYears(rand(18, 60)),
+            'phone' => '(35) 959386145',
+            'state' => fake()->format('state'),
+            'city' => fake()->city(),
+            'birth_date' => today()->subYears(rand(18, 60)),
         ];
     }
 }

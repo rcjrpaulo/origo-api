@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Mensagens de validação da API
+| API validation messages
 |--------------------------------------------------------------------------
 |
-| O Laravel mudou o texto padrão destas três regras depois da versão 8
-| ("must be" virou "field must be"). Como o origo-web mostra o texto do
-| campo "error" direto para o usuário, mantemos aqui o texto original da
-| API. As demais mensagens vêm do próprio framework.
+| Laravel changed the default text of these three rules after version 8
+| ("must be" became "field must be"). Since origo-web shows the text of
+| the "error" field directly to the user, the original API text is kept
+| here. All other messages come from the framework itself.
 |
 */
 

@@ -11,10 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Padrão de erros da API: toda exceção em rotas "api/*" vira {"error": "mensagem"}.
+ * Standard API errors: every exception on "api/*" routes becomes {"error": "message"}.
  *
- * É a mesma regra que ficava em App\Exceptions\Handler no Laravel 8,
- * agora registrada em bootstrap/app.php.
+ * It is the same rule that lived in App\Exceptions\Handler in Laravel 8,
+ * now registered in bootstrap/app.php.
  */
 class ApiExceptionRenderer
 {
@@ -36,7 +36,7 @@ class ApiExceptionRenderer
     }
 
     /**
-     * Junta o primeiro erro de cada campo em uma frase só.
+     * Joins the first error of each field into a single sentence.
      */
     private function validationMessage(ValidationException $e): string
     {
@@ -54,7 +54,7 @@ class ApiExceptionRenderer
     }
 
     /**
-     * Status HTTP da resposta: a propriedade "status" vence o getStatusCode(), que vence o código da exceção.
+     * HTTP status of the response: the "status" property wins over getStatusCode(), which wins over the exception code.
      */
     private function statusCode(Exception $e): int
     {
@@ -62,8 +62,8 @@ class ApiExceptionRenderer
         $statusCode = method_exists($e, 'getStatusCode') && ! empty($e->getStatusCode()) ? $e->getStatusCode() : $statusCode;
         $statusCode = ! empty($e->status) ? $e->status : $statusCode;
 
-        // Só usa o valor se for um status de erro HTTP entre 400 e 500. Códigos de exceção
-        // que não são status HTTP (1, 200, "42S02" do banco...) e status acima de 500 viram 500.
+        // Only uses the value when it is an HTTP error status between 400 and 500. Exception codes
+        // that are not an HTTP status (1, 200, "42S02" from the database...) and statuses above 500 become 500.
         if (! is_int($statusCode) || $statusCode < 400 || $statusCode > 500) {
             return 500;
         }

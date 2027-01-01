@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\api\v1\AuthController;
-use App\Http\Controllers\api\v1\ClienteController;
-use App\Http\Controllers\api\v1\PlanoController;
+use App\Http\Controllers\api\v1\ClientController;
+use App\Http\Controllers\api\v1\PlanController;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['prefix' => 'v1'], function () {
@@ -32,13 +32,13 @@ Route::group(['prefix' => 'v1'], function () {
 
     Route::group(['middleware' => 'auth:sanctum'], function () {
         /*
-         * Cliente Routes
+         * Client Routes
          * */
-        Route::apiResource('clientes', ClienteController::class);
+        Route::apiResource('clients', ClientController::class);
 
         /*
-         * Plano Routes
+         * Plan Routes
          * */
-        Route::apiResource('planos', PlanoController::class)->only('index');
+        Route::apiResource('plans', PlanController::class)->only('index');
     });
 });

@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Database\Factories\PlanoFactory;
+use Database\Factories\PlanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['nome', 'valor_mensal'])]
-class Plano extends Model
+#[Fillable(['name', 'monthly_price'])]
+class Plan extends Model
 {
-    /** @use HasFactory<PlanoFactory> */
+    /** @use HasFactory<PlanFactory> */
     use HasFactory, SoftDeletes;
 
-    /** @return BelongsToMany<Cliente, $this> */
-    public function clientes(): BelongsToMany
+    /** @return BelongsToMany<Client, $this> */
+    public function clients(): BelongsToMany
     {
-        return $this->belongsToMany(Cliente::class, 'cliente_plano');
+        return $this->belongsToMany(Client::class, 'client_plan');
     }
 }

@@ -14,10 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Limite da API: 60 requisições por minuto (o antigo 'throttle:60,1' do Http\Kernel).
+        // API limit: 60 requests per minute (the former 'throttle:60,1' from Http\Kernel).
         $middleware->throttleApi('60,1');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Padrão de erros da API: {"error": "mensagem"} (antigo App\Exceptions\Handler).
+        // Standard API errors: {"error": "message"} (formerly App\Exceptions\Handler).
         $exceptions->render(new ApiExceptionRenderer);
     })->create();
