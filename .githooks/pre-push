@@ -1,2 +1,2 @@
 #!/usr/bin/env sh
-.githooks/com-php.sh composer lint && .githooks/com-php.sh composer analyse && .githooks/com-php.sh composer test:coverage
+.githooks/with-php.sh composer lint && .githooks/with-php.sh composer analyse && .githooks/with-php.sh composer test:coverage

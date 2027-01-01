@@ -6,11 +6,11 @@
       "Bash(composer analyse)",
       "Bash(composer test)",
       "Bash(composer test:coverage)",
-      "Bash(.githooks/com-php.sh composer lint)",
-      "Bash(.githooks/com-php.sh composer format)",
-      "Bash(.githooks/com-php.sh composer analyse)",
-      "Bash(.githooks/com-php.sh composer test)",
-      "Bash(.githooks/com-php.sh composer test:coverage)"
+      "Bash(.githooks/with-php.sh composer lint)",
+      "Bash(.githooks/with-php.sh composer format)",
+      "Bash(.githooks/with-php.sh composer analyse)",
+      "Bash(.githooks/with-php.sh composer test)",
+      "Bash(.githooks/with-php.sh composer test:coverage)"
     ]
   }
 }

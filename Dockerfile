@@ -1,4 +1,4 @@
-# Imagem de desenvolvimento: PHP 8.6 (CLI) + Composer, com as extensões que o Laravel precisa.
+# Development image: PHP 8.6 (CLI) + Composer, with the extensions Laravel needs.
 FROM php:8.6-cli AS base
 
 RUN apt-get update \
@@ -14,12 +14,12 @@ EXPOSE 8000
 
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
 
-# Mesma imagem com a extensão pcov, usada só para medir a cobertura dos testes:
+# Same image with the pcov extension, used only to measure test coverage:
 #   docker build --target coverage -t origo-api-coverage .
 FROM base AS coverage
 
-# A última versão publicada do pcov (1.0.12) não compila no PHP 8.6; este é o commit do
-# branch develop (1.0.13-dev) que compila.
+# The latest published pcov (1.0.12) does not compile on PHP 8.6; this is the commit of the
+# develop branch (1.0.13-dev) that does.
 ARG PCOV_REF=3795c08561d69ca7f55f693492de59a65a6a182d
 
 RUN apt-get update \

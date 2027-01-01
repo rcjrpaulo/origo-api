@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "rcjrpaulo/origo-api",
     "type": "project",
-    "description": "API REST de clientes e planos (Laravel + Sanctum), par do front-end origo-web.",
+    "description": "REST API for clients and plans (Laravel + Sanctum), the back end of origo-web.",
     "keywords": [
         "laravel",
         "api",

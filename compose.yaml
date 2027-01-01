@@ -7,7 +7,7 @@ services:
             - "${APP_PORT:-8000}:8000"
         volumes:
             - .:/app
-        # Prepara o projeto na primeira subida (dependências, .env, chave, banco SQLite) e sobe a API.
+        # Prepares the project on the first run (dependencies, .env, key, SQLite database) and starts the API.
         command: >
             sh -c "composer install --no-interaction
             && (test -f .env || (cp .env.example .env && php artisan key:generate))
