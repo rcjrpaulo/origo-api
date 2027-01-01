@@ -169,3 +169,7 @@ The file where each rule lives is in parentheses.
 - **Portuguese labels**: the client validation messages name the fields in Portuguese (`The telefone field is required.`), because origo-web shows that text to the user. (`Requests/Client/Concerns/HasPortugueseAttributeLabels`)
 - **Limit of 60 requests per minute**: counted per user when there is a token and per IP on the public routes (registration and login). Over the limit, the response is 429 `{"error": "Too Many Attempts."}` until the minute turns. Calls without a token to protected routes are refused before they count. (`bootstrap/app.php`, `throttleApi('60,1')`)
 - **Open CORS**: the API accepts calls from any origin, so the front end can run at another address. (`config/cors.php`)
+
+## License
+
+[MIT](LICENSE).
